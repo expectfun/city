@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>City — cityd Core</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #04080d; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    canvas.hover-portal { cursor: pointer; }
+
+    #status {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: rgba(125, 240, 255, 0.8);
+      letter-spacing: 0.06em;
+      pointer-events: none;
+    }
+    #portal-tip {
+      position: fixed; left: 50%; top: 22px; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: 8px;
+      font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: #e8fafa;
+      background: rgba(6, 14, 20, 0.82);
+      border: 1px solid rgba(125, 240, 255, 0.5);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+      opacity: 0; transition: opacity 0.18s;
+      white-space: nowrap;
+    }
+    #portal-tip.show { opacity: 1; }
+
+    .hud {
+      position: fixed; left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px;
+      font: 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: rgba(225, 245, 245, 0.88);
+      background: rgba(5, 13, 18, 0.72);
+      border: 1px solid rgba(125, 240, 255, 0.24);
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.5s;
+      user-select: none;
+    }
+    body.idle .hud { opacity: 0; pointer-events: none; }
+    .hud button, .hud a, #vr {
+      font: inherit; color: inherit; text-decoration: none; cursor: pointer;
+      background: transparent;
+      border: 1px solid rgba(125, 240, 255, 0.3);
+      border-radius: 6px; padding: 5px 10px;
+      white-space: nowrap;
+    }
+    .hud button:hover, .hud a:hover { background: rgba(125, 240, 255, 0.14); }
+    #vrslot:empty { display: none; }
+    #vr { position: static !important; width: auto !important; left: auto !important; bottom: auto !important; opacity: 1 !important; }
+
+    #fade {
+      position: fixed; inset: 0; background: #04080d;
+      pointer-events: none; opacity: 0; transition: opacity 0.45s;
+    }
+    #fade.on { opacity: 1; }
+  </style>
+</head>
+<body class="idle">
+  <div id="status">cityd :: initializing core…</div>
+  <div id="portal-tip"></div>
+  <div id="fade"></div>
+  <div class="hud" id="hud">
+    <button id="replay" title="Replay descent through the shaft">Replay Drop</button>
+    <a href="daemon.html" title="Return to the green CRT terminal">Terminal</a>
+    <a href="station.html" title="Exit to Station">Station</a>
+    <span id="vrslot"></span>
+  </div>
+  <script>
+    const showErr = (m) => {
+      const el = document.getElementById("status");
+      if (el) el.textContent = "cityd :: error — " + m;
+    };
+    addEventListener("error", (e) => showErr(e.message || "script error"));
+    addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || String(e.reason)));
+  </script>
+  <script type="module" src="../daemon-core/main.js?v=1"></script>
+</body>
+</html>
