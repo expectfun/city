@@ -153,9 +153,9 @@ const stripGeo = new THREE.BufferGeometry();
 stripGeo.setAttribute("position", new THREE.BufferAttribute(toYUp(take(stripVerts * 3)), 3));
 const stripMat = glowMat(STRIP);
 
-// Stack 5 modules rising above the chamber ceiling (bottom edge opens at y = 14 m)
+// Stack 8 modules rising high above the chamber ceiling (bottom edge opens at y = 14 m, top at 110 m)
 const SHAFT_BASE_Y = 26.0; // module spans [y - 12, y], so k=0 bottom is y = 14 m
-for (let k = 0; k < 5; k++) {
+for (let k = 0; k < 8; k++) {
   const well = new THREE.Mesh(wellGeo, wellMat);
   const strips = new THREE.Mesh(stripGeo, stripMat);
   well.position.y = strips.position.y = SHAFT_BASE_Y + k * H;
@@ -167,16 +167,16 @@ const driftSpheres = [];
 const sphereGeo = new THREE.SphereGeometry(0.19, 20, 12);
 const orangeBallMat = glowMat(BALL_ORANGE);
 const tealBallMat = glowMat(BALL_TEAL);
-for (let i = 0; i < 24; i++) {
+for (let i = 0; i < 36; i++) {
   const isOrange = i % 2 === 0;
   const mesh = new THREE.Mesh(sphereGeo, isOrange ? orangeBallMat : tealBallMat);
-  const angle = (i / 24) * Math.PI * 2 + (i % 3) * 0.5;
+  const angle = (i / 36) * Math.PI * 2 + (i % 3) * 0.5;
   const radius = 2.2 + (i % 5) * 1.1;
   driftSpheres.push({
     mesh,
     angle,
     radius,
-    y: 4 + (i / 24) * 58,
+    y: 4 + (i / 36) * 96,
     speed: isOrange ? 2.4 + (i % 4) * 0.3 : -(1.8 + (i % 3) * 0.3),
   });
   scene.add(mesh);
@@ -323,7 +323,7 @@ let vrSnapReady = true;
 const state = {
   dropping: true,
   dropT: 0,
-  dropDur: 4.2,
+  dropDur: 7.5,
   yaw: 0,
   pitch: 0,
   pos: new THREE.Vector3(0, 1.85, 6.2),
@@ -334,8 +334,8 @@ function startDrop() {
   state.dropping = true;
   state.dropT = 0;
   state.yaw = 0;
-  state.pitch = -Math.PI / 2;
-  state.pos.set(0, 46, 0);
+  state.pitch = -Math.PI * 0.48;
+  state.pos.set(0, 82, 0);
 }
 startDrop();
 
@@ -376,8 +376,13 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   state.pitch = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, state.pitch + dy * 0.004));
   drag = { x: e.clientX, y: e.clientY };
 });
-renderer.domElement.addEventListener("pointerup", () => {
-  if (!dragMoved && hoveredPortal) enterPortal(hoveredPortal);
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!dragMoved) {
+    mouseNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    raycaster.setFromCamera(mouseNdc, camera);
+    const hits = raycaster.intersectObjects(portalHitMeshes, false);
+    if (hits.length > 0) enterPortal(hits[0].object.userData.portal);
+  }
   drag = null;
 });
 
@@ -491,22 +496,22 @@ renderer.setAnimationLoop(() => {
   // Drift glowing balls through the overhead shaft
   for (const s of driftSpheres) {
     s.y -= s.speed * dt;
-    if (s.y < 3.6) s.y = 62;
-    if (s.y > 62) s.y = 3.6;
+    if (s.y < 3.6) s.y = 98;
+    if (s.y > 98) s.y = 3.6;
     const a = s.angle + elapsed * 0.14 * Math.sign(s.speed);
     const shrink = THREE.MathUtils.clamp((s.y - 3.6) / 14, 0.2, 1);
     s.mesh.position.set(Math.cos(a) * s.radius * shrink, s.y, Math.sin(a) * s.radius * shrink);
   }
 
-  // Opening descent from the overhead shaft into the chamber
+  // Opening descent from the overhead shaft into the chamber (7.5s, stays looking down the well first)
   if (state.dropping && !inVR) {
     state.dropT = Math.min(1, state.dropT + dt / state.dropDur);
-    const ease = 1 - Math.pow(1 - state.dropT, 3);
-    state.pos.set(0, THREE.MathUtils.lerp(46, 1.85, ease), THREE.MathUtils.lerp(0, 6.2, Math.pow(state.dropT, 2.2)));
-    // Look down during the drop, then smoothly tilt up to face the glowing core & portals!
-    const tiltT = THREE.MathUtils.smoothstep(state.dropT, 0.45, 1.0);
-    state.pitch = THREE.MathUtils.lerp(-Math.PI * 0.46, 0.06, tiltT);
-    state.yaw = (1 - ease) * Math.PI * 0.75;
+    const ease = 1 - Math.pow(1 - state.dropT, 2.4);
+    state.pos.set(0, THREE.MathUtils.lerp(82, 1.85, ease), THREE.MathUtils.lerp(0, 6.2, Math.pow(state.dropT, 3.0)));
+    // Look straight down through the turning stairs, then smoothly tilt up as the chamber opens
+    const tiltT = THREE.MathUtils.smoothstep(state.dropT, 0.58, 1.0);
+    state.pitch = THREE.MathUtils.lerp(-Math.PI * 0.48, 0.06, tiltT);
+    state.yaw = (1 - ease) * Math.PI * 1.25;
     if (state.dropT >= 1) state.dropping = false;
   } else {
     // Free movement inside the chamber (and up into the shaft!)
@@ -542,7 +547,7 @@ renderer.setAnimationLoop(() => {
 
     state.pos.addScaledVector(_fwd, inFwd * 5.2 * dt);
     state.pos.addScaledVector(_right, inRight * 5.2 * dt);
-    state.pos.y = THREE.MathUtils.clamp(state.pos.y + inUp * 4.5 * dt, 1.5, 58);
+    state.pos.y = THREE.MathUtils.clamp(state.pos.y + inUp * 4.5 * dt, 1.5, 96);
 
     // Keep within chamber radius (or tighter shaft radius when high up)
     const maxR = state.pos.y > 13.5 ? 5.6 : 18.0;
@@ -587,7 +592,7 @@ renderer.setAnimationLoop(() => {
     vrRayLine.visible = true;
   } else {
     vrRayLine.visible = false;
-    if (!drag) {
+    if (!dragMoved) {
       raycaster.setFromCamera(mouseNdc, camera);
       const hits = raycaster.intersectObjects(portalHitMeshes, false);
       if (hits.length > 0) hitPortal = hits[0].object.userData.portal;
