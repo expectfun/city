@@ -293,7 +293,7 @@ async function loadEssay() {
     articleMount.innerHTML = "";
     essayBlocks.length = 0;
 
-    const nodes = root.querySelectorAll("h1, h2, h3, p, blockquote, iframe");
+    const nodes = root.querySelectorAll("h1, h2, h3, p, blockquote, iframe, img");
     nodes.forEach((node) => {
       const tag = node.tagName.toLowerCase();
       if (tag === "iframe") {
@@ -312,6 +312,28 @@ async function loadEssay() {
             essayBlocks.push({ kind: "track", text: `▶ ${QUEUE[qIdx].title}`, idx: qIdx });
           }
         }
+        return;
+      }
+      if (tag === "img") {
+        const rawSrc = node.getAttribute("src") || "";
+        if (!rawSrc) return;
+        let absUrl = rawSrc;
+        try { absUrl = new URL(rawSrc, POST_URL).href; } catch (_) {}
+        const alt = (node.getAttribute("alt") || "").trim();
+
+        const domImg = document.createElement("img");
+        domImg.src = absUrl;
+        domImg.alt = alt;
+        domImg.loading = "lazy";
+        articleMount.appendChild(domImg);
+
+        const vrImg = new Image();
+        vrImg.crossOrigin = "anonymous";
+        const blk = { kind: "img", img: vrImg, alt, loaded: false };
+        vrImg.onload = () => { blk.loaded = true; vrReaderDirty = true; };
+        vrImg.onerror = () => {};
+        vrImg.src = absUrl;
+        essayBlocks.push(blk);
         return;
       }
       const txt = node.textContent.replace(/\s+/g, " ").trim();
@@ -497,11 +519,11 @@ neonLight.position.set(0, 1.78, -1.08);
 scene.add(neonLight);
 
 const termLight = new THREE.PointLight(0x6aff98, 0.85, 2.5, 1.8);
-termLight.position.set(0.68, 1.08, -0.68);
+termLight.position.set(0.84, 1.08, -0.66);
 scene.add(termLight);
 
 const tubeLight = new THREE.PointLight(0xff9c48, 0.9, 2.2, 1.8);
-tubeLight.position.set(-0.96, 0.96, -0.82);
+tubeLight.position.set(-1.10, 0.96, -0.90);
 scene.add(tubeLight);
 
 /* ── Booth Dimensions ──────────────────────────────────────────────── */
@@ -663,7 +685,7 @@ scene.add(stool);
 
 /* ── Vacuum Tube Amp (with animated dual VU meters) ────────────────── */
 const ampGrp = new THREE.Group();
-ampGrp.position.set(-0.98, DESK_Y, -0.84);
+ampGrp.position.set(-1.10, DESK_Y, -0.92);
 const ampBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.13, 0.24), matMetal);
 ampBody.position.y = 0.065;
 ampGrp.add(ampBody);
@@ -716,7 +738,7 @@ function drawVUMeters(t) {
 
 /* ── Spinning 3D Vinyl Turntable ───────────────────────────────────── */
 const deckGrp = new THREE.Group();
-deckGrp.position.set(-0.46, DESK_Y, -0.78);
+deckGrp.position.set(-0.58, DESK_Y, -0.74);
 const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 0.36), matMetal);
 plinth.position.y = 0.0275;
 deckGrp.add(plinth);
@@ -787,7 +809,7 @@ scene.add(deckGrp);
 
 /* ── Retro CRT TV (with thumbnail + waveform canvas + PiP trigger) ─── */
 const crtGrp = new THREE.Group();
-crtGrp.position.set(-0.04, DESK_Y, -1.04);
+crtGrp.position.set(0.10, DESK_Y, -1.04);
 const crtCase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.50, 0.42), new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.62, metalness: 0.25 }));
 crtCase.position.y = 0.25;
 crtGrp.add(crtCase);
@@ -859,7 +881,7 @@ function drawCrtScreen(t) {
 
 /* ── Retro Green-Phosphor Terminal + Keyboard ──────────────────────── */
 const termGrp = new THREE.Group();
-termGrp.position.set(0.68, DESK_Y, -0.84);
+termGrp.position.set(0.86, DESK_Y, -0.82);
 termGrp.rotation.y = -0.24;
 
 const termBox = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.34), matBeige);
@@ -1202,7 +1224,7 @@ const ventBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.14), matMetal
 ventBox.position.set(1.06, 0.24, Z_BACK - 0.07);
 scene.add(ventBox);
 
-/* ── VR Floating 2-Column Phosphor Reader Panel ────────────────────── */
+/* ── VR Floating Holographic 2-Column Phosphor Reader ──────────────── */
 const vrReaderCanvas = document.createElement("canvas");
 vrReaderCanvas.width = 1600;
 vrReaderCanvas.height = 1024;
@@ -1210,12 +1232,64 @@ const vrReaderCtx = vrReaderCanvas.getContext("2d");
 const vrReaderTex = new THREE.CanvasTexture(vrReaderCanvas);
 vrReaderTex.colorSpace = THREE.SRGBColorSpace;
 
+const HOLO_W = 1.62, HOLO_H = 1.04;
+const vrHoloGroup = new THREE.Group();
+vrHoloGroup.position.set(0, 1.48, -0.34);
+vrHoloGroup.visible = false;
+scene.add(vrHoloGroup);
+
 const vrReaderMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.56, 1.00),
-  new THREE.MeshBasicMaterial({ map: vrReaderTex, side: THREE.DoubleSide })
+  new THREE.PlaneGeometry(HOLO_W, HOLO_H),
+  new THREE.MeshBasicMaterial({ map: vrReaderTex, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
 );
-vrReaderMesh.visible = false;
-scene.add(vrReaderMesh);
+vrHoloGroup.add(vrReaderMesh);
+
+// Glowing holographic outer frame & corner brackets
+const holoBorderMat = new THREE.MeshBasicMaterial({ color: 0x7dffa0, transparent: true, opacity: 0.55 });
+const holoCornerMat = new THREE.MeshBasicMaterial({ color: 0x7df0ff, transparent: true, opacity: 0.92 });
+const bw = HOLO_W + 0.04, bh = HOLO_H + 0.04, bt = 0.008;
+for (const sy of [-bh / 2, bh / 2]) {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bt, bt), holoBorderMat);
+  bar.position.set(0, sy, 0.004);
+  vrHoloGroup.add(bar);
+}
+for (const sx of [-bw / 2, bw / 2]) {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(bt, bh, bt), holoBorderMat);
+  bar.position.set(sx, 0, 0.004);
+  vrHoloGroup.add(bar);
+}
+for (const sx of [-1, 1]) {
+  for (const sy of [-1, 1]) {
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.014), holoCornerMat);
+    ch.position.set(sx * (bw / 2 - 0.045), sy * (bh / 2 + 0.004), 0.008);
+    vrHoloGroup.add(ch);
+    const cv = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.11, 0.014), holoCornerMat);
+    cv.position.set(sx * (bw / 2 + 0.004), sy * (bh / 2 - 0.045), 0.008);
+    vrHoloGroup.add(cv);
+  }
+}
+
+// Faint holographic projection beams rising from the terminal screen to the hologram
+const holoBeamGroup = new THREE.Group();
+holoBeamGroup.visible = false;
+const beamMat = new THREE.LineBasicMaterial({ color: 0x7dffa0, transparent: true, opacity: 0.32 });
+const termOrigin = new THREE.Vector3(0.82, 1.00, -0.66);
+const holoTargets = [
+  new THREE.Vector3(-HOLO_W / 2, 1.48 - HOLO_H / 2, -0.34),
+  new THREE.Vector3( HOLO_W / 2, 1.48 - HOLO_H / 2, -0.34),
+  new THREE.Vector3(-HOLO_W / 2, 1.48 + HOLO_H / 2, -0.34),
+  new THREE.Vector3( HOLO_W / 2, 1.48 + HOLO_H / 2, -0.34),
+];
+holoTargets.forEach((dst) => {
+  const g = new THREE.BufferGeometry().setFromPoints([termOrigin, dst]);
+  holoBeamGroup.add(new THREE.Line(g, beamMat));
+});
+scene.add(holoBeamGroup);
+
+function setVrHoloVisible(on) {
+  vrHoloGroup.visible = on;
+  holoBeamGroup.visible = on;
+}
 
 let vrScrollY = 0;
 let vrMaxScroll = 0;
@@ -1289,6 +1363,24 @@ function drawVrReader() {
       ctx.font = "700 23px 'IBM Plex Mono', monospace";
       if (y > 60 && y < CH + 40) ctx.fillText(`[${blk.text}]`, 44, y);
       y += 40;
+    } else if (blk.kind === "img") {
+      if (blk.loaded && blk.img.naturalWidth > 0 && blk.img.naturalHeight > 0) {
+        const aspect = blk.img.naturalWidth / blk.img.naturalHeight;
+        let dw = Math.min(920, blk.img.naturalWidth);
+        let dh = dw / aspect;
+        if (dh > 420) {
+          dh = 420;
+          dw = dh * aspect;
+        }
+        const ix = 40 + (960 - dw) / 2;
+        if (y + dh > 70 && y < CH + 40) {
+          ctx.drawImage(blk.img, ix, y, dw, dh);
+          ctx.strokeStyle = "rgba(125,255,160,0.45)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ix, y, dw, dh);
+        }
+        y += dh + 26;
+      }
     } else {
       ctx.fillStyle = "rgba(175,255,198,0.94)";
       ctx.font = "400 24px 'IBM Plex Mono', monospace";
@@ -1360,16 +1452,10 @@ function drawVrReader() {
 }
 
 function positionVrReader() {
-  const headPos = new THREE.Vector3();
-  const headDir = new THREE.Vector3();
-  camera.getWorldPosition(headPos);
-  camera.getWorldDirection(headDir);
-  headDir.y = 0;
-  if (headDir.lengthSq() < 0.001) headDir.set(0, 0, -1);
-  headDir.normalize();
-  vrReaderMesh.position.copy(headPos).addScaledVector(headDir, 1.28);
-  vrReaderMesh.position.y = Math.max(1.05, headPos.y - 0.04);
-  vrReaderMesh.lookAt(headPos.x, vrReaderMesh.position.y, headPos.z);
+  // Anchored cleanly in open air in front of the desk so nothing ever clips through it.
+  // Step back in the booth if you want to take in the full holographic screen.
+  vrHoloGroup.position.set(0, 1.48, -0.34);
+  vrHoloGroup.rotation.set(0, 0, 0);
 }
 
 /* ── Open / Close Reader (Desktop HTML vs. VR 3D Panel) ────────────── */
@@ -1378,13 +1464,13 @@ function setReaderOpen(open) {
   if (renderer.xr.isPresenting) {
     readerEl.hidden = true;
     document.body.classList.remove("reader-open");
-    vrReaderMesh.visible = open;
+    setVrHoloVisible(open);
     if (open) {
       positionVrReader();
       drawVrReader();
     }
   } else {
-    vrReaderMesh.visible = false;
+    setVrHoloVisible(false);
     readerEl.hidden = !open;
     document.body.classList.toggle("reader-open", open);
     crtPip.hidden = open || !pipOpen;
@@ -1515,7 +1601,7 @@ function handleVrSelect(ctrl) {
   raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
   raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
 
-  if (vrReaderMesh.visible) {
+  if (vrHoloGroup.visible) {
     const rHits = raycaster.intersectObject(vrReaderMesh, false);
     if (rHits.length > 0 && rHits[0].uv) {
       const u = rHits[0].uv.x;
@@ -1571,7 +1657,7 @@ renderer.xr.addEventListener("sessionstart", () => {
   if (readerOpen) {
     readerEl.hidden = true;
     document.body.classList.remove("reader-open");
-    vrReaderMesh.visible = true;
+    setVrHoloVisible(true);
     positionVrReader();
     drawVrReader();
   }
@@ -1579,7 +1665,7 @@ renderer.xr.addEventListener("sessionstart", () => {
 });
 
 renderer.xr.addEventListener("sessionend", () => {
-  vrReaderMesh.visible = false;
+  setVrHoloVisible(false);
   camera.position.set(0, eyeY, 0);
   if (readerOpen) {
     readerEl.hidden = false;
@@ -1640,7 +1726,7 @@ renderer.setAnimationLoop(() => {
           rig.position.addScaledVector(moveRight, ax * spd);
           clampRigToBooth();
         } else if (src.handedness === "right") {
-          if (vrReaderMesh.visible && ay !== 0) {
+          if (vrHoloGroup.visible && ay !== 0) {
             vrScrollY = Math.max(0, Math.min(vrMaxScroll, vrScrollY + ay * 520 * dt));
             vrReaderDirty = true;
           }
@@ -1650,7 +1736,7 @@ renderer.setAnimationLoop(() => {
         }
       }
     }
-    if (vrReaderMesh.visible && vrReaderDirty) drawVrReader();
+    if (vrHoloGroup.visible && vrReaderDirty) drawVrReader();
   }
 
   // Vinyl platter & tonearm animation
