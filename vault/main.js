@@ -63,15 +63,15 @@ const MOODS = [
 ];
 
 const TIDE_MODES = [
-  { name: "STILL", speed: 0.32, amp: 0.55 },
-  { name: "DRIFT", speed: 0.78, amp: 1.00 },
-  { name: "SURGE", speed: 1.55, amp: 1.48 },
+  { name: "STILL", speed: 0.32, amp: 0.55, chordMin: 11.5, chordMax: 16.0 },
+  { name: "DRIFT", speed: 0.78, amp: 1.00, chordMin: 7.5,  chordMax: 11.5 },
+  { name: "SURGE", speed: 1.55, amp: 1.48, chordMin: 4.8,  chordMax: 7.8  },
 ];
 
 const APERTURE_MODES = [
-  { name: "DIM", shaft: 0.42, caustic: 0.55 },
-  { name: "CATHEDRAL", shaft: 0.92, caustic: 1.00 },
-  { name: "RADIANT", shaft: 1.45, caustic: 1.42 },
+  { name: "DIM",       shaft: 0.42, caustic: 0.55, cutoff: 520,  chimeProb: 0.15 },
+  { name: "CATHEDRAL", shaft: 0.92, caustic: 1.00, cutoff: 1150, chimeProb: 0.48 },
+  { name: "RADIANT",   shaft: 1.45, caustic: 1.42, cutoff: 2100, chimeProb: 0.82 },
 ];
 
 let moodIdx = 0;
@@ -211,22 +211,33 @@ function retuneDrone() {
   droneOsc3.frequency.setTargetAtTime(m.droneHz[1], now, 0.45);
 }
 
-function strikeSynthChord() {
-  if (!soundOn) setSoundEnabled(true);
-  if (!audioCtx || !masterGain) return;
+function strikeSynthChord(manual = true) {
+  if (manual && !soundOn) setSoundEnabled(true);
+  if (!soundOn || !audioCtx || !masterGain) return;
   const now = audioCtx.currentTime;
-  const notes = MOODS[moodIdx].chordHz;
+  const scale = MOODS[moodIdx].chordHz;
+  const ap = APERTURE_MODES[apertureIdx];
+
+  // For autonomous meditative swells, pick a gentle 3-4 note voicing from the active scale
+  const notes = manual
+    ? scale
+    : [scale[0], scale[1 + Math.floor(Math.random() * 2)], scale[3 + Math.floor(Math.random() * (scale.length - 3))]];
+
+  const attack = manual ? 0.85 : 2.8 + Math.random() * 1.4;
+  const dur = manual ? 6.4 : 8.5 + Math.random() * 3.5;
+  const peak = manual ? 0.22 : 0.11;
+
   const filt = audioCtx.createBiquadFilter();
   filt.type = "lowpass";
-  filt.frequency.setValueAtTime(220, now);
-  filt.frequency.exponentialRampToValueAtTime(1650, now + 1.1);
-  filt.frequency.exponentialRampToValueAtTime(340, now + 5.8);
-  filt.Q.value = 3.2;
+  filt.frequency.setValueAtTime(180, now);
+  filt.frequency.exponentialRampToValueAtTime(ap.cutoff * (manual ? 1.35 : 0.85), now + attack);
+  filt.frequency.exponentialRampToValueAtTime(240, now + dur);
+  filt.Q.value = manual ? 3.2 : 1.6;
 
   const env = audioCtx.createGain();
   env.gain.setValueAtTime(0.0001, now);
-  env.gain.linearRampToValueAtTime(0.22, now + 0.85);
-  env.gain.exponentialRampToValueAtTime(0.0008, now + 6.4);
+  env.gain.linearRampToValueAtTime(peak, now + attack);
+  env.gain.exponentialRampToValueAtTime(0.0006, now + dur);
 
   filt.connect(env);
   env.connect(masterGain);
@@ -235,12 +246,32 @@ function strikeSynthChord() {
   notes.forEach((hz, i) => {
     const osc = audioCtx.createOscillator();
     osc.type = i % 2 === 0 ? "sawtooth" : "triangle";
-    osc.frequency.value = hz * (1 + (i - 2) * 0.0018);
+    osc.frequency.value = hz * (1 + (i - 1.5) * 0.0022);
     osc.connect(filt);
-    osc.start(now + i * 0.06);
-    osc.stop(now + 6.6);
+    osc.start(now + i * (manual ? 0.06 : 0.24));
+    osc.stop(now + dur + 0.3);
   });
+
+  // Occasional soft upper-register crystalline chime drifting through stereo delay
+  if (!manual && Math.random() < ap.chimeProb) {
+    const chimeHz = scale[Math.floor(Math.random() * scale.length)] * 2.0;
+    const cOsc = audioCtx.createOscillator();
+    cOsc.type = "sine";
+    cOsc.frequency.value = chimeHz;
+    const cEnv = audioCtx.createGain();
+    const startT = now + 1.2 + Math.random() * 2.4;
+    cEnv.gain.setValueAtTime(0.0001, startT);
+    cEnv.gain.linearRampToValueAtTime(0.045, startT + 0.45);
+    cEnv.gain.exponentialRampToValueAtTime(0.0004, startT + 4.8);
+    cOsc.connect(cEnv);
+    cEnv.connect(delayNode);
+    cEnv.connect(masterGain);
+    cOsc.start(startT);
+    cOsc.stop(startT + 5.0);
+  }
 }
+
+let nextGenChordTime = 1.8;
 
 btnSound.addEventListener("click", () => setSoundEnabled(!soundOn));
 
@@ -422,12 +453,13 @@ const vaultMat = new THREE.ShaderMaterial({
 });
 
 async function loadBakedMesh(prefix) {
+  const v = "2";
   const [meta, binBuf, tex] = await Promise.all([
-    fetch(`../vault/assets/${prefix}.json`).then((r) => r.json()),
-    fetch(`../vault/assets/${prefix}.bin`).then((r) => r.arrayBuffer()),
+    fetch(`../vault/assets/${prefix}.json?v=${v}`).then((r) => r.json()),
+    fetch(`../vault/assets/${prefix}.bin?v=${v}`).then((r) => r.arrayBuffer()),
     new Promise((resolve, reject) => {
       new THREE.TextureLoader().load(
-        `../vault/assets/${prefix}_lightmap.jpg`,
+        `../vault/assets/${prefix}_lightmap.jpg?v=${v}`,
         (t) => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; resolve(t); },
         undefined,
         reject
@@ -561,11 +593,74 @@ registerInteractable(returnDoor, "RETURN TO CITYD CORE", () => {
   setTimeout(() => { window.location.href = "daemon-core.html"; }, 350);
 });
 
-/* ── Cistern Water & Vault Mirror-Black Caustic Water ──────────────── */
-const cisternWater = new THREE.Mesh(new THREE.PlaneGeometry(29.0, 42.0), new THREE.MeshBasicMaterial({ color: 0x040d14 }));
+/* ── Cistern Reflective Water, Low Mist, Warm+Teal Shafts & Vault Water ─ */
+// Warm industrial amber diagonal light shafts in the Cistern (matching orange + teal concept contrast)
+const cisternAmberShaftMat = new THREE.MeshBasicMaterial({
+  color: 0xff8c32, transparent: true, opacity: 0.042,
+  side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+for (let i = 0; i < 4; i++) {
+  const zc = -(i * 10 + 5);
+  for (const sx of [-1, 1]) {
+    const aCone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 11.5, 16, 1, true), cisternAmberShaftMat);
+    aCone.position.set(sx * 5.8, 4.6, zc);
+    aCone.rotation.z = sx * 0.28;
+    scene.add(aCone);
+  }
+}
+
+const cisternWaterUniforms = { uTime: { value: 0 } };
+const cisternWaterMat = new THREE.ShaderMaterial({
+  uniforms: cisternWaterUniforms,
+  vertexShader: /* glsl */ `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform float uTime;
+    varying vec3 vWorldPos;
+    void main() {
+      vec2 p = vWorldPos.xz;
+      float ripple = sin(p.x * 2.8 + uTime * 1.1) * cos(p.y * 2.2 - uTime * 0.85) * 0.5
+                   + sin((p.x - p.y) * 4.1 + uTime * 1.5) * 0.25;
+      float bayZ = mod(-p.y, 10.0) - 5.0;
+
+      // Rippling teal reflections from overhead circular fan shafts
+      float tealPool = exp(-dot(vec2(p.x * 0.28, bayZ * 0.35), vec2(p.x * 0.28, bayZ * 0.35))) * (0.65 + 0.35 * ripple);
+      // Warm orange server monolith reflections flanking X = ±7.8
+      float amberL = exp(-pow((abs(p.x) - 7.4) * 0.45, 2.0)) * exp(-pow(bayZ * 0.32, 2.0)) * (0.65 + 0.35 * ripple);
+      // Crisp cyan catwalk edge strip reflection along X = ±1.66
+      float cyanRail = exp(-pow((abs(p.x) - 1.75) * 2.2, 2.0)) * (0.55 + 0.45 * ripple);
+
+      vec3 col = vec3(0.010, 0.022, 0.028);
+      col += vec3(0.18, 0.72, 0.88) * tealPool * 0.34;
+      col += vec3(1.0, 0.48, 0.14) * amberL * 0.42;
+      col += vec3(0.28, 0.88, 1.0) * cyanRail * 0.28;
+
+      float dist = length(cameraPosition - vWorldPos);
+      float fog = 1.0 - exp(-dist * 0.028);
+      col = mix(col, vec3(0.020, 0.062, 0.086), clamp(fog, 0.0, 0.92));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+const cisternWater = new THREE.Mesh(new THREE.PlaneGeometry(29.0, 42.0), cisternWaterMat);
 cisternWater.rotation.x = -Math.PI / 2;
 cisternWater.position.set(0, -2.2, -20.0);
 scene.add(cisternWater);
+
+// Subtle low-lying subterranean mist sheet hovering over the dark Cistern water
+const mistMat = new THREE.MeshBasicMaterial({
+  color: 0x2a6678, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide,
+});
+const cisternMist = new THREE.Mesh(new THREE.PlaneGeometry(28.0, 40.0), mistMat);
+cisternMist.rotation.x = -Math.PI / 2;
+cisternMist.position.set(0, -1.35, -20.0);
+scene.add(cisternMist);
 
 const vaultWaterUniforms = {
   uTime: { value: 0 },
@@ -928,7 +1023,14 @@ renderer.setAnimationLoop(() => {
   haloPulse *= Math.pow(0.15, dt);
 
   cisternUniforms.uTime.value = t;
+  cisternWaterUniforms.uTime.value = t;
   vaultUniforms.uTime.value = t;
+
+  // Continuous meditative generative chord scheduler (active whenever Sound is on)
+  if (soundOn && audioCtx && t >= nextGenChordTime) {
+    strikeSynthChord(false);
+    nextGenChordTime = t + tide.chordMin + Math.random() * (tide.chordMax - tide.chordMin);
+  }
   vaultUniforms.uTideSpeed.value = curTideSpeed;
   vaultUniforms.uCausticGain.value = curCausticGain;
   vaultUniforms.uWaveRadius.value = waveRadius;
