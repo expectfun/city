@@ -80,12 +80,13 @@
   <div id="fade"></div>
   <div id="status">Pressurizing airlock…</div>
   <div id="hover-tip"></div>
-  <div id="hint">SECTOR 9 SKYBRIDGE · WASD MOVE · DRAG LOOK · CONSOLE AT OVERLOOK</div>
+  <div id="hint">SECTOR 9 SKYBRIDGE · 48M SPAN · WASD MOVE · DRAG LOOK · SIGNAL MATRIX AT NORTH TERRACE</div>
 
   <div class="hud" role="group" aria-label="Skybridge controls">
     <a href="daemon-core.html" title="Return to cityd Core">← Core</a>
     <button type="button" id="btnSound" title="Toggle rain &amp; nocturnal synth (M)">Sound: Off</button>
     <button type="button" id="btnWeather" title="Cycle weather intensity">Rain: Downpour</button>
+    <button type="button" id="btnJump" title="Jump between South Airlock, Mid-Span Overlook, and North Signal Matrix">Mid-Span ▸</button>
     <span id="vrslot"></span>
   </div>
 
@@ -97,6 +98,6 @@
     addEventListener("error", (e) => showErr(e.message || "script error"));
     addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || String(e.reason)));
   </script>
-  <script type="module" src="../skybridge/main.js?v=1"></script>
+  <script type="module" src="../skybridge/main.js?v=2"></script>
 </body>
 </html>
