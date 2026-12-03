@@ -200,6 +200,7 @@ function setSoundEnabled(on) {
     masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
     masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
   }
+  updateInstrumentReadouts();
 }
 
 function retuneDrone() {
@@ -757,10 +758,11 @@ haloInner.position.set(0, 1.55, 0);
 instGroup.add(haloInner);
 
 const pillarSpecs = [
-  { key: "SPECTRUM", x: -0.78, color: 0xffb85c },
-  { key: "TIDE",     x: -0.26, color: 0x5ce6ff },
-  { key: "CHORD",    x:  0.26, color: 0xffe0a0 },
-  { key: "APERTURE", x:  0.78, color: 0xff9254 },
+  { key: "SPECTRUM", x: -0.84, color: 0xffb85c },
+  { key: "TIDE",     x: -0.42, color: 0x5ce6ff },
+  { key: "CHORD",    x:  0.00, color: 0xffe0a0 },
+  { key: "APERTURE", x:  0.42, color: 0xff9254 },
+  { key: "SOUND",    x:  0.84, color: 0x7dffa0 },
 ];
 const pillarReadouts = [], pillarGlowMats = [];
 
@@ -799,12 +801,17 @@ function triggerChordWave() {
 }
 
 function updateInstrumentReadouts() {
+  if (pillarReadouts.length < 5) return;
   const hex = `#${MOODS[moodIdx].caustic.getHexString()}`;
   pillarReadouts[0].draw(MOODS[moodIdx].name.split(" ")[1] || MOODS[moodIdx].name, hex);
   pillarReadouts[1].draw(TIDE_MODES[tideIdx].name, "#7df0ff");
   pillarReadouts[2].draw(chordCount > 0 ? `RESONATE #${chordCount}` : "STRIKE", hex);
   pillarReadouts[3].draw(APERTURE_MODES[apertureIdx].name, hex);
-  pillarGlowMats.forEach((m) => m.color.copy(MOODS[moodIdx].caustic));
+  pillarReadouts[4].draw(soundOn ? "PLAYING" : "SILENT", soundOn ? "#7dffa0" : "#6b7885");
+  pillarGlowMats.forEach((m, i) => {
+    if (i === 4) m.color.set(soundOn ? 0x7dffa0 : 0x263038);
+    else m.color.copy(MOODS[moodIdx].caustic);
+  });
 }
 
 pillarSpecs.forEach((spec, idx) => {
@@ -812,23 +819,23 @@ pillarSpecs.forEach((spec, idx) => {
   pillarGlowMats.push(gMat);
 
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.30, 0.28),
+    new THREE.BoxGeometry(0.24, 0.30, 0.26),
     new THREE.MeshStandardMaterial({ color: 0x10141a, roughness: 0.22, metalness: 0.72 })
   );
   body.position.set(spec.x, 0.15, 0);
   instGroup.add(body);
 
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.24), gMat);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.04, 0.22), gMat);
   cap.position.set(spec.x, 0.32, 0);
   instGroup.add(cap);
 
   const ro = makePillarCanvas(spec.key, "—", "#ffb85c");
   pillarReadouts.push(ro);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshBasicMaterial({ map: ro.tex, transparent: true }));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.18), new THREE.MeshBasicMaterial({ map: ro.tex, transparent: true }));
   label.position.set(spec.x, 0.56, 0);
   instGroup.add(label);
 
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.68, 0.38), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.68, 0.34), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(spec.x, 0.34, 0);
   instGroup.add(hit);
 
@@ -837,6 +844,7 @@ pillarSpecs.forEach((spec, idx) => {
     () => { tideIdx = (tideIdx + 1) % TIDE_MODES.length; if (!soundOn) setSoundEnabled(true); updateInstrumentReadouts(); },
     () => { triggerChordWave(); updateInstrumentReadouts(); },
     () => { apertureIdx = (apertureIdx + 1) % APERTURE_MODES.length; if (!soundOn) setSoundEnabled(true); updateInstrumentReadouts(); },
+    () => { setSoundEnabled(!soundOn); updateInstrumentReadouts(); },
   ];
   registerInteractable(hit, `INSTRUMENT · ${spec.key}`, actions[idx]);
 });
