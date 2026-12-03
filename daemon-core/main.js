@@ -21,6 +21,7 @@ const PORTALS = [
   { name: "Bar", href: "bar.html", img: "../pics/bar-neon.jpg", accent: 0x7df0ff },
   { name: "Arcade", href: "arcade.html", img: "../pics/arcade-main.jpg", accent: 0xffc56d },
   { name: "Square", href: "square.html", img: "../pics/square-main.jpg", accent: 0x7df0ff },
+  { name: "Deep Cistern · Vault", href: "vault.html", img: "../pics/daemon-room.jpg", accent: 0xffb85c },
   { name: "Terminal · Exit", href: "daemon.html", img: "../pics/daemon-room.jpg", accent: 0x4bff9c },
 ];
 

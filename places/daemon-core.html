@@ -72,6 +72,7 @@
   <div id="fade"></div>
   <div class="hud" id="hud">
     <button id="replay" title="Replay descent through the shaft">Replay Drop</button>
+    <a href="vault.html" title="Enter Deep Cistern Cathedral &amp; Water-Light Vault" style="border-color:rgba(255,190,105,0.55);color:#ffd596;">Deep Cistern ▸</a>
     <a href="daemon.html" title="Return to the green CRT terminal">Terminal</a>
     <a href="station.html" title="Exit to Station">Station</a>
     <span id="vrslot"></span>
@@ -84,6 +85,6 @@
     addEventListener("error", (e) => showErr(e.message || "script error"));
     addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || String(e.reason)));
   </script>
-  <script type="module" src="../daemon-core/main.js?v=2"></script>
+  <script type="module" src="../daemon-core/main.js?v=3"></script>
 </body>
 </html>
