@@ -293,6 +293,8 @@ async function loadEssay() {
 
     articleMount.innerHTML = "";
     essayBlocks.length = 0;
+    // longplay's contents list and the # beside each heading are for its own page; this reader goes in order
+    root.querySelectorAll("nav.toc, .h-link").forEach((n) => n.remove());
 
     const nodes = root.querySelectorAll("h1, h2, h3, p, blockquote, iframe, img");
     nodes.forEach((node) => {

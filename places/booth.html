@@ -1642,7 +1642,7 @@
           frag.appendChild(caret);
           articleMount.innerHTML = '';
           articleMount.appendChild(frag);
-          sectionHeads = Array.prototype.slice.call(frag.querySelectorAll('h2'), 0, SIDES.length);
+          sectionHeads = Array.prototype.slice.call(frag.querySelectorAll('h2:not(nav.toc h2)'), 0, SIDES.length);   // the post's Contents isn't a side
           sectionHeads.forEach(function (h, i) { h.setAttribute('data-side', '── ' + sideTag(i) + ' ' + '─'.repeat(40)); });
           updateReading();
           render();
