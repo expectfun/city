@@ -12,7 +12,7 @@ holdCity(true);
 window.addEventListener("pagehide", () => holdCity(false));
 window.addEventListener("pageshow", (e) => { if (e.persisted) holdCity(true); });
 
-/* ── Tracklist (same 9 sides / 16 tracks as places/booth.html) ─────── */
+/* ── Tracklist (same 9 sides / 18 tracks as places/booth.html) ─────── */
 const POST_URL = "https://expectfun.github.io/longplay/cybersound/";
 const SIDES = [
   { label: "Soundtracks", color: "#7df0ff", tracks: [
@@ -37,6 +37,7 @@ const SIDES = [
   ] },
   { label: "Deltron 3030", color: "#b18cff", tracks: [
     ["s7FxVSDLonY", "Deltron 3030 — Live on KEXP"],
+    ["fwI1FqU_qk0", "clipping. — Change the Channel"],
   ] },
   { label: "Darksynth", color: "#ff4fd8", tracks: [
     ["F9L4q-0Pi4E", "2814 — Birth of a New Day"],
@@ -45,10 +46,10 @@ const SIDES = [
   { label: "Generative", color: "#4fffd2", tracks: [
     ["NKAtp6qMlSs", "Brian Eno — Reflection"],
     ["LVbZN2WN9pI", "Горы — Мясные машины"],
-    ["C3fxudvU-UU", "Slopcore — Escape Velocity"],
+    ["Z6_ENp_fO_Y", "Telosapien — Working as Intended"],
   ] },
   { label: "Finale", color: "#ffffff", tracks: [
-    ["XQVRQJjFDvc", "Claudia — Mean"],
+    ["bNXTFkj_HqI", "Claudia — Mean"],
   ] },
 ];
 
