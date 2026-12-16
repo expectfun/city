@@ -12,7 +12,7 @@ holdCity(true);
 window.addEventListener("pagehide", () => holdCity(false));
 window.addEventListener("pageshow", (e) => { if (e.persisted) holdCity(true); });
 
-/* ── Tracklist (same 9 sides / 18 tracks as places/booth.html) ─────── */
+/* ── Tracklist (same 9 sides / 17 tracks as places/booth.html) ─────── */
 const POST_URL = "https://expectfun.github.io/longplay/cybersound/";
 const SIDES = [
   { label: "Soundtracks", color: "#7df0ff", tracks: [
@@ -44,8 +44,7 @@ const SIDES = [
     ["er416Ad3R1g", "Carpenter Brut — Turbo Killer"],
   ] },
   { label: "Generative", color: "#4fffd2", tracks: [
-    ["NKAtp6qMlSs", "Brian Eno — Reflection"],
-    ["LVbZN2WN9pI", "Горы — Мясные машины"],
+    ["9dWLqv3UIXY", "Горы — Мясные машины"],
     ["Z6_ENp_fO_Y", "Telosapien — Working as Intended"],
   ] },
   { label: "Finale", color: "#ffffff", tracks: [
