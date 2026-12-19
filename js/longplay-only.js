@@ -1,7 +1,7 @@
 /**
  * Posts fetched live from the longplay site (expectfun.github.io/longplay) may carry parts that belong
  * to longplay only. Mark anything with data-longplay-only in a post to keep it out of the City.
- * The blue/red pills (and the paragraph introducing them, right before) are dropped even unmarked:
+ * The blue/red pills (and the paragraph or list introducing them, right before) are dropped even unmarked:
  * the red one leads to the City, and here the reader is already in it. So is the # beside each section
  * heading, a link to share from longplay.
  * A post's contents (nav.toc: its own heading and a list of the sections' full titles) stays: its links scroll
@@ -17,7 +17,7 @@
   window.dropLongplayOnly = function (root) {
     root.querySelectorAll('.pills').forEach(function (pills) {
       var intro = pills.previousElementSibling;
-      if (intro && intro.tagName === 'P' && /таблет|pill/i.test(intro.textContent)) intro.remove();
+      if (intro && /^(P|UL)$/.test(intro.tagName) && /таблет|pill/i.test(intro.textContent)) intro.remove();
       pills.remove();
     });
     root.querySelectorAll('[data-longplay-only], .h-link').forEach(function (n) { n.remove(); });
